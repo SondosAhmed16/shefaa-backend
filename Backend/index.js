@@ -24,6 +24,7 @@ const reviewRoutes = require("./routes/reviewRoutes.js");
 const adminRoutes = require("./routes/adminRoutes.js");
 const LabReportRoutes = require("./routes/LabReportRoutes");
 const chatboot = require("./routes/chatbootRoutes.js");
+const { maintenanceGuard } = require("./middleware/platformGuards.js");
 
 const isVercel = !!process.env.VERCEL;
 
@@ -80,6 +81,7 @@ app.get("/", (req, res) => {
 });
 
 // ---------- 7. Routes ----------
+app.use("/api", maintenanceGuard);
 app.use("/api/auth", authRoutes);
 app.use("/api/patient", patientRoutes);
 app.use("/api/doctor", doctorRoutes);
@@ -97,26 +99,22 @@ app.use(errorHandler);
 
 // ---------- Seed admin ----------
 const seedAdmin = async () => {
+  const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
+  if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
+    return console.log("ℹ️  Admin seed skipped (no ADMIN_EMAIL/ADMIN_PASSWORD)");
+  }
   try {
-    const adminExists = await User.findOne({ email: "admin@shefaa.com" });
-
-    if (!adminExists) {
-      const hashedPassword = await bcrypt.hash("admin123456", 10);
-
-      await User.create({
-        name: "Super Admin",
-        username: "admin_shefaa",
-        email: "admin@shefaa.com",
-        password: hashedPassword,
-        phoneNumber: "01012345678",
-        role: "admin",
-        isVerified: true,
-      });
-
-      console.log("✅ Admin account seeded!");
-    } else {
-      console.log("ℹ️  Admin account already exists.");
-    }
+    if (await User.findOne({ email: ADMIN_EMAIL })) return;
+    await User.create({
+      name: "Super Admin",
+      username: "admin_shefaa",
+      email: ADMIN_EMAIL,
+      password: await bcrypt.hash(ADMIN_PASSWORD, 10),
+      phoneNumber: process.env.ADMIN_PHONE || "01000000000",
+      role: "admin",
+      isVerified: true,
+    });
+    console.log("✅ Admin account seeded!");
   } catch (err) {
     console.log("❌ Admin seeding error:", err.message);
   }
