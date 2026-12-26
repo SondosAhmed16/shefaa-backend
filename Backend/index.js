@@ -41,6 +41,7 @@ const allowedOrigins = [
   "http://localhost:3000",
   "http://localhost:5173",
   "https://admindashboard-pi-lac.vercel.app",
+  "https://chefaa-doctor-dashboard.vercel.app",
 ];
 
 const corsOptions = {
